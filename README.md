@@ -76,6 +76,7 @@ Open a YouTube video. Click the download-arrow icon in the address bar. Pick **v
 - **No log activity, host disconnects** — check `/tmp/ytdlp_host.log`. Most common: host script not in `~/.local/share/ytdlp-host/` (re-run `install.sh`), or `/usr/bin/python3` missing.
 - **Address-bar icon not visible** — only shows on URLs matching `*://*.youtube.com/*` or `*://youtu.be/*`. After loading as a temporary add-on, the icon may be hidden behind the protection-shield menu — click the `…` to pin it visibly.
 - **"No such native application 'ytdlp_host'"** — `bash install.sh` didn't run, or Firefox is using a non-default profile dir.
+- **"Requested format is not available" on YouTube** — usually an outdated yt-dlp. When YouTube changes its player, old yt-dlp versions can't solve the JS challenges (log shows `Signature solving failed` / `n challenge solving failed`), drop every audio/video format, and leave only thumbnails. The host calls `/opt/homebrew/bin/yt-dlp`, so run `brew upgrade yt-dlp` (deno must also be installed).
 - **Temporary add-ons disappear on Firefox restart** — re-load via `about:debugging` each session, or sign the extension for permanent install (out of scope).
 
 ## License

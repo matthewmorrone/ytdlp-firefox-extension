@@ -158,10 +158,19 @@ def build_args(req):
     return args, cleanup
 
 
-def stream_proc(proc):
+CHALLENGE_FAIL = re.compile(r"(Signature|n challenge) solving failed")
+UPGRADE_HINT = (
+    "yt-dlp couldn't solve YouTube's JS challenges, so formats are missing. "
+    "It's probably outdated — run: brew upgrade yt-dlp"
+)
+
+
+def stream_proc(proc, state):
     for line in proc.stdout:
         line = line.rstrip("\n")
         dlog("yt: " + line)
+        if CHALLENGE_FAIL.search(line):
+            state["challenge_failed"] = True
         # message size guard
         if len(line) > 8000:
             line = line[:8000] + " …(truncated)"
@@ -199,10 +208,15 @@ def main():
             env={"PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", "HOME": os.environ.get("HOME", "")},
         )
 
-        t = threading.Thread(target=stream_proc, args=(proc,), daemon=True)
+        state = {}
+        t = threading.Thread(target=stream_proc, args=(proc, state), daemon=True)
         t.start()
         proc.wait()
         t.join(timeout=2.0)
+        if proc.returncode != 0 and state.get("challenge_failed"):
+            # The raw "Requested format is not available" hides the real cause.
+            dlog(UPGRADE_HINT)
+            send({"type": "error", "message": UPGRADE_HINT})
         send({"type": "done", "code": proc.returncode})
         dlog(f"done code={proc.returncode}")
     except Exception as e:
